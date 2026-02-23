@@ -1,0 +1,22 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Local env / secrets
+.env
+.env.*
+
+# Local vector DB (rebuildable)
+telc_tutor/chroma_db/
+
+# Common logs
+*.log
+
