@@ -71,6 +71,11 @@ From repo root:
 - **Save cards**: `POST http://localhost:8000/save-cards` with `{"deck": "German::TELC Tutor", "cards": [{"front": "...", "back": "..."}]}`
 - **WebSocket**: `ws://localhost:8000/ws` – send binary audio; send text `{"done": 1}` to get transcript + reply + optional `audio_base64`.
 
+## Voice (free STT + TTS)
+
+- **STT**: Local **faster-whisper** (default, free). Default model is `small` for better accuracy; set `WHISPER_MODEL_SIZE=base` for faster/lighter. Hold the mic button to speak, then release to send.
+- **TTS**: **Edge TTS** (default, free). Set `USE_EDGE_TTS=0` to use OpenAI TTS when `OPENAI_API_KEY` is set.
+
 ## Ollama setup (for your main laptop / RTX 4070 laptop)
 
 1. Install Ollama: see `https://ollama.com/` (macOS/Windows/Linux).

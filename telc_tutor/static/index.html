@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TELC Tutor – German</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: #1a1a2e;
+      color: #e8e8e8;
+      display: flex;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      height: 100vh;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: #161b2a;
+      border-right: 1px solid rgba(255,255,255,0.1);
+      overflow: hidden;
+    }
+    .sidebar-header {
+      flex-shrink: 0;
+      height: 56px;
+      min-height: 56px;
+      padding: 0 1rem;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .btn-new-chat {
+      width: 100%;
+      padding: 0.65rem 1rem;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #3d7bc6 0%, #4a90d9 100%);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 2px 8px rgba(74,144,217,0.3);
+      transition: transform 0.1s, box-shadow 0.2s;
+    }
+    .btn-new-chat:hover {
+      background: linear-gradient(135deg, #4a90d9 0%, #5ba0e8 100%);
+      box-shadow: 0 4px 12px rgba(74,144,217,0.4);
+      transform: translateY(-1px);
+    }
+    .btn-new-chat:active { transform: translateY(0); }
+    .btn-new-chat svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .chat-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0.5rem 0;
+    }
+    .chat-list-item {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+      margin: 0.2rem 0.5rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.9);
+      position: relative;
+    }
+    .chat-list-item:hover { background: rgba(255,255,255,0.06); }
+    .chat-list-item.active { background: rgba(74,144,217,0.2); color: #fff; }
+    .chat-list-item .item-title {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-list-item .item-menu {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: none;
+      border-radius: 6px;
+      color: rgba(255,255,255,0.6);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .chat-list-item .item-menu:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .chat-list-item .item-menu svg {
+      width: 18px;
+      height: 18px;
+      transform: translateY(1px); /* nudge dots down slightly */
+    }
+    .chat-list-item .dropdown {
+      position: absolute;
+      right: 0.5rem;
+      top: 100%;
+      margin-top: 2px;
+      background: #1e2a3a;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      z-index: 50;
+      min-width: 120px;
+      padding: 0.25rem 0;
+    }
+    .chat-list-item .dropdown button {
+      display: block;
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: none;
+      background: none;
+      color: #e74c3c;
+      font-size: 0.85rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .chat-list-item .dropdown { display: none; }
+    .chat-list-item .dropdown.open { display: block; }
+    .chat-list-item .dropdown button:hover { background: rgba(231,76,60,0.15); }
+    .sidebar-footer {
+      flex-shrink: 0;
+      padding: 1rem 1rem 1.25rem;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      background: #161b2a;
+    }
+    .sidebar-footer label { display: block; font-size: 0.75rem; opacity: 0.85; margin-bottom: 0.4rem; color: rgba(255,255,255,0.9); }
+    .sidebar-footer select {
+      width: 100%;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #fff;
+      padding: 0.5rem 0.6rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .app-main {
+      flex: 1;
+      min-width: 0;
+      height: 100vh;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .nav-bar {
+      flex-shrink: 0;
+      height: 56px;
+      min-height: 56px;
+      padding: 0 1.5rem;
+      background: rgba(0,0,0,0.2);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+    }
+    .nav-bar h1 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+    .chat-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-width: 800px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .msg-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+    }
+    .msg-row.user { flex-direction: row-reverse; }
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      margin-top: 2px; /* visually align with message bubble like Gemini */
+    }
+    .msg-row.user .avatar { background: #4a90d9; }
+    .msg-row.assistant .avatar { background: linear-gradient(135deg, #2d3748 0%, #4a5568 100%); }
+    .avatar svg { width: 20px; height: 20px; }
+    .msg {
+      max-width: 75%;
+      padding: 0.75rem 1rem;
+      border-radius: 14px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .msg-row.user .msg {
+      background: #4a90d9;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-row.assistant .msg {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-bottom-left-radius: 4px;
+    }
+    .msg .role { font-size: 0.7rem; opacity: 0.85; margin-bottom: 0.25rem; }
+    .msg.assistant .content-md table { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
+    .msg.assistant .content-md th, .msg.assistant .content-md td { border: 1px solid rgba(255,255,255,0.25); padding: 0.4rem 0.6rem; text-align: left; }
+    .msg.assistant .content-md th { background: rgba(255,255,255,0.08); }
+    .msg.assistant .content-md p { margin: 0.35rem 0; }
+    .msg.assistant .content-md p:first-child { margin-top: 0; }
+    .msg.assistant .content-md ol { margin: 0.5rem 0 0.5rem 1.25rem; padding-left: 1rem; }
+    .msg.assistant .content-md li { margin: 0.25rem 0; }
+    .msg.assistant .content-md code.formula { display: block; margin: 0.5rem 0; padding: 0.5rem 0.75rem; background: rgba(0,0,0,0.2); border-radius: 6px; font-family: ui-monospace, monospace; font-size: 0.9em; white-space: pre-wrap; }
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 0.5rem 0;
+      align-items: center;
+    }
+    .typing-indicator span {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.6);
+      animation: typing 0.6s ease-in-out infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes typing { 0%, 60%, 100% { transform: translateY(0); opacity: 0.6; } 30% { transform: translateY(-6px); opacity: 1; } }
+    .msg-row.typing .typing-wrap {
+      background: none;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+    }
+    .input-row {
+      flex-shrink: 0;
+      padding: 1rem 1.5rem 1.5rem;
+      background: rgba(0,0,0,0.15);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      width: 100%;
+    }
+    .input-row form {
+      display: flex;
+      gap: 0.5rem;
+      align-items: flex-end;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .input-row textarea {
+      flex: 1;
+      min-height: 44px;
+      max-height: 120px;
+      padding: 0.6rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font: inherit;
+      font-size: 0.95rem;
+      resize: none;
+    }
+    .input-row textarea::placeholder { color: rgba(255,255,255,0.45); }
+    .input-row textarea:focus {
+      outline: none;
+      border-color: #4a90d9;
+      background: rgba(255,255,255,0.1);
+    }
+    .input-row button {
+      padding: 0.6rem 1.1rem;
+      border-radius: 12px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.05s, opacity 0.15s;
+    }
+    .input-row button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-send { background: #4a90d9; color: #fff; }
+    .btn-voice { background: rgba(255,255,255,0.15); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-voice.recording { background: #c0392b; }
+    .btn-voice svg, .btn-send svg { width: 22px; height: 22px; display: block; }
+    .btn-send { padding: 0.6rem 0.9rem; }
+    .status { font-size: 0.8rem; opacity: 0.7; margin-top: 0.5rem; text-align: center; }
+    .status.error { color: #e74c3c; }
+    .word-popover {
+      position: fixed; z-index: 1000;
+      background: #1e2a3a;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      max-width: 320px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      font-size: 0.9rem;
+    }
+    .word-popover .word-title { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.4rem; color: #fff; }
+    .word-popover .word-meta { color: rgba(255,255,255,0.75); margin-bottom: 0.35rem; }
+    .word-popover .word-meaning { margin-bottom: 0.5rem; }
+    .word-popover .word-example { font-style: italic; color: rgba(255,255,255,0.85); margin-bottom: 0.6rem; font-size: 0.85rem; }
+    .word-popover .btn-add-anki {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.4rem 0.7rem; border-radius: 8px; border: none;
+      background: #4a90d9; color: #fff; font-size: 0.85rem; cursor: pointer;
+    }
+    .word-popover .btn-add-anki:disabled { opacity: 0.6; cursor: not-allowed; }
+    .word-popover .loading { color: rgba(255,255,255,0.6); }
+    .word-popover .close { position: absolute; top: 0.5rem; right: 0.5rem; background: none; border: none; color: rgba(255,255,255,0.6); cursor: pointer; font-size: 1.2rem; line-height: 1; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <button type="button" class="btn-new-chat" id="btnNewChat" aria-label="New chat">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Neue Unterhaltung
+      </button>
+    </div>
+    <div class="chat-list" id="chatList"></div>
+    <div class="sidebar-footer">
+      <label for="cefr">Level</label>
+      <select id="cefr">
+        <option value="A1">A1</option>
+        <option value="A2">A2</option>
+        <option value="B1" selected>B1</option>
+        <option value="B2">B2</option>
+        <option value="C1">C1</option>
+      </select>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <nav class="nav-bar">
+      <h1>TELC Tutor</h1>
+    </nav>
+
+    <main class="chat-wrap" id="chat"></main>
+
+    <div id="wordPopover" class="word-popover" style="display: none;" role="dialog" aria-label="Word lookup"></div>
+
+    <div class="input-row">
+      <form id="form" autocomplete="off">
+        <textarea id="input" placeholder="Schreib auf Deutsch … (oder nutze das Mikro)" rows="1"></textarea>
+        <button type="button" id="btnVoice" class="btn-voice" title="Klick: Aufnahme starten. Nochmal klicken oder 10 Sek. Stille: Stopp" aria-label="Sprachaufnahme (Klick starten/stoppen)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>
+        </button>
+        <button type="submit" id="btnSend" class="btn-send" title="Send" aria-label="Send">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </form>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <script>
+    const chatEl = document.getElementById('chat');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const btnSend = document.getElementById('btnSend');
+    const btnVoice = document.getElementById('btnVoice');
+    const btnNewChat = document.getElementById('btnNewChat');
+    const chatListEl = document.getElementById('chatList');
+    const cefrEl = document.getElementById('cefr');
+    const statusEl = document.getElementById('status');
+
+    const STORAGE_KEY = 'telc_tutor_chats';
+    let history = [];
+    let currentChatId = null;
+    let typingEl = null;
+
+    function setStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.classList.toggle('error', isError);
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2);
+    }
+
+    function loadChats() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : { currentId: null, chats: [] };
+      } catch (e) {
+        return { currentId: null, chats: [] };
+      }
+    }
+
+    function saveChats(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function getChatTitle(chat) {
+      const firstUser = (chat.history || []).find(function(h) { return h.role === 'user'; });
+      if (firstUser && firstUser.content) {
+        const s = firstUser.content.trim();
+        return s.length > 36 ? s.slice(0, 36) + '…' : s;
+      }
+      return 'Neue Unterhaltung';
+    }
+
+    var menuDotsSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>';
+
+    function closeChatMenus() {
+      chatListEl.querySelectorAll('.dropdown.open').forEach(function(el) { el.classList.remove('open'); });
+    }
+
+    function deleteChat(id) {
+      closeChatMenus();
+      var data = loadChats();
+      data.chats = (data.chats || []).filter(function(c) { return c.id !== id; });
+      if (data.currentId === id) {
+        data.currentId = data.chats.length ? data.chats[0].id : null;
+        currentChatId = data.currentId;
+      }
+      saveChats(data);
+      if (data.currentId) {
+        switchChat(data.currentId);
+      } else {
+        history = [];
+        chatEl.innerHTML = '';
+        newChat();
+      }
+    }
+
+    function renderChatList() {
+      const data = loadChats();
+      chatListEl.innerHTML = '';
+      (data.chats || []).forEach(function(c) {
+        const div = document.createElement('div');
+        div.className = 'chat-list-item' + (c.id === currentChatId ? ' active' : '');
+        div.dataset.id = c.id;
+        const title = document.createElement('span');
+        title.className = 'item-title';
+        title.textContent = getChatTitle(c);
+        const menuBtn = document.createElement('button');
+        menuBtn.className = 'item-menu';
+        menuBtn.type = 'button';
+        menuBtn.setAttribute('aria-label', 'Optionen');
+        menuBtn.innerHTML = menuDotsSvg;
+        const dropdown = document.createElement('div');
+        dropdown.className = 'dropdown';
+        dropdown.innerHTML = '<button type="button" class="btn-delete-chat">Löschen</button>';
+        dropdown.querySelector('.btn-delete-chat').addEventListener('click', function(e) {
+          e.stopPropagation();
+          deleteChat(c.id);
+        });
+        menuBtn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          closeChatMenus();
+          dropdown.classList.toggle('open');
+        });
+        div.appendChild(title);
+        div.appendChild(menuBtn);
+        div.appendChild(dropdown);
+        div.addEventListener('click', function(e) {
+          if (e.target.closest('.item-menu') || e.target.closest('.dropdown')) return;
+          switchChat(c.id);
+        });
+        chatListEl.appendChild(div);
+      });
+    }
+
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.chat-list-item')) closeChatMenus();
+    });
+
+    function switchChat(id) {
+      const data = loadChats();
+      const chat = (data.chats || []).find(function(c) { return c.id === id; });
+      if (!chat) return;
+      currentChatId = id;
+      history = chat.history || [];
+      if (chat.cefr) cefrEl.value = chat.cefr;
+      chatEl.innerHTML = '';
+      history.forEach(function(h) {
+        addBubble(h.role, h.content, true);
+      });
+      chatEl.scrollTop = chatEl.scrollHeight;
+      data.currentId = id;
+      saveChats(data);
+      renderChatList();
+    }
+
+    function newChat() {
+      currentChatId = uid();
+      history = [];
+      chatEl.innerHTML = '';
+      const data = loadChats();
+      data.chats = data.chats || [];
+      data.chats.unshift({ id: currentChatId, title: 'Neue Unterhaltung', history: [], cefr: cefrEl.value });
+      data.currentId = currentChatId;
+      saveChats(data);
+      renderChatList();
+      loadIntro();
+    }
+
+    function persistCurrentChat() {
+      if (!currentChatId) return;
+      const data = loadChats();
+      const idx = (data.chats || []).findIndex(function(c) { return c.id === currentChatId; });
+      if (idx >= 0) {
+        data.chats[idx].history = history.slice();
+        data.chats[idx].cefr = cefrEl.value;
+        data.chats[idx].title = getChatTitle(data.chats[idx]);
+      }
+      saveChats(data);
+      renderChatList();
+    }
+
+    function simpleMarkdown(text) {
+      let s = (text || '');
+      s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      s = s.replace(/`([^`]+)`/g, '<code class="formula">$1</code>');
+      s = s.replace(/\n##\s+(.+)/g, '\n<h4>$1</h4>');
+      const lines = s.split('\n');
+      const out = [];
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        if (/^\|.+\|$/.test(line.trim())) {
+          let thead = '';
+          const tbody = [];
+          while (i < lines.length && /^\|.+\|$/.test(lines[i].trim())) {
+            const cells = lines[i].trim().split('|').slice(1, -1).map(function(c) { return c.trim(); });
+            const isSep = cells.every(function(c) { return /^[\s\-:]+$/.test(c); });
+            i++;
+            if (isSep) continue;
+            if (!thead) {
+              thead = '<thead><tr>' + cells.map(function(c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead>';
+            } else {
+              tbody.push('<tr>' + cells.map(function(c) { return '<td>' + c + '</td>'; }).join('') + '</tr>');
+            }
+          }
+          out.push('<table>' + thead + '<tbody>' + tbody.join('') + '</tbody></table>');
+          continue;
+        }
+        if (/^\d+\.\s+.+/.test(line.trim())) {
+          const listItems = [];
+          while (i < lines.length && /^\d+\.\s+.+/.test(lines[i].trim())) {
+            const m = lines[i].trim().match(/^\d+\.\s+(.*)/);
+            listItems.push('<li>' + (m ? m[1] : lines[i].trim()) + '</li>');
+            i++;
+          }
+          out.push('<ol>' + listItems.join('') + '</ol>');
+          continue;
+        }
+        out.push(line);
+        i++;
+      }
+      s = out.join('\n');
+      s = s.replace(/\n-\s+/g, '\n• ');
+      s = s.replace(/\n\n/g, '</p><p>');
+      s = '<p>' + s.replace(/\n/g, '<br>') + '</p>';
+      s = s.replace(/(<ol>)/g, '</p>$1').replace(/(<\/ol>)/g, '$1<p>').replace(/(<table>)/g, '</p>$1').replace(/(<\/table>)/g, '$1<p>');
+      s = s.replace(/<p><\/p>/g, '');
+      return s;
+    }
+
+    var tutorAvatarSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1.5 10c-.83 0-1.5-.67-1.5-1.5S9.67 9 10.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm3 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5 4c-2.33 0-4.31-1.46-5.11-3.5h10.22c-.8 2.04-2.78 3.5-5.11 3.5z"/></svg>';
+    var userAvatarSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
+
+    function addBubble(role, content, noScroll) {
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + role;
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.innerHTML = role === 'user' ? userAvatarSvg : tutorAvatarSvg;
+      const msgDiv = document.createElement('div');
+      msgDiv.className = 'msg ' + role;
+      const roleLabel = role === 'user' ? 'Du' : 'Tutor';
+      if (role === 'assistant') {
+        msgDiv.innerHTML = '<div class="role">' + roleLabel + '</div><div class="content-md">' + simpleMarkdown(content) + '</div>';
+      } else {
+        msgDiv.innerHTML = '<div class="role">' + roleLabel + '</div>' + escapeHtml(content).replace(/\n/g, '<br>');
+      }
+      row.appendChild(avatar);
+      row.appendChild(msgDiv);
+      chatEl.appendChild(row);
+      if (!noScroll) chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function showTyping() {
+      if (typingEl) return;
+      const row = document.createElement('div');
+      row.className = 'msg-row assistant typing';
+      row.innerHTML = '<div class="avatar">' + tutorAvatarSvg + '</div><div class="typing-wrap"><div class="typing-indicator"><span></span><span></span><span></span></div></div>';
+      typingEl = row;
+      chatEl.appendChild(row);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function removeTyping() {
+      if (typingEl && typingEl.parentNode) {
+        typingEl.parentNode.removeChild(typingEl);
+        typingEl = null;
+      }
+    }
+
+    function escapeHtml(s) {
+      const p = document.createElement('p');
+      p.textContent = s;
+      return p.innerHTML.replace(/\n/g, '<br>');
+    }
+
+    async function sendMessage(text) {
+      if (!text.trim()) return;
+      const userText = text.trim();
+      if (history.length > 0 && history[history.length - 1].role === 'user' && history[history.length - 1].content.trim() === userText) return;
+      stopTts();
+      input.value = '';
+      addBubble('user', userText);
+      history.push({ role: 'user', content: userText });
+      btnSend.disabled = true;
+      setStatus('');
+      showTyping();
+
+      try {
+        const res = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: userText,
+            cefr: cefrEl.value,
+            history: history.slice(-10)
+          })
+        });
+        const data = await res.json();
+        removeTyping();
+        if (!res.ok) throw new Error(data.detail || res.statusText);
+        const reply = data.reply || '';
+        addBubble('assistant', reply);
+        history.push({ role: 'assistant', content: reply });
+        setStatus('');
+        persistCurrentChat();
+      } catch (e) {
+        removeTyping();
+        setStatus('Fehler: ' + e.message, true);
+        addBubble('assistant', 'Es gab einen Fehler. Bist du sicher, dass der Server läuft und Ollama gestartet ist?');
+      } finally {
+        btnSend.disabled = false;
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendMessage(input.value);
+    });
+
+    // Voice: record + live transcript (words appear as you speak), then send via WebSocket
+    let mediaRecorder = null;
+    let voiceChunks = [];
+    let liveTranscript = '';
+    let recognition = null;
+    let lastTtsAudio = null;
+    function stopTts() {
+      if (lastTtsAudio) {
+        try { lastTtsAudio.pause(); lastTtsAudio.currentTime = 0; } catch (_) {}
+        lastTtsAudio = null;
+      }
+    }
+
+    function getSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return null;
+      const r = new SpeechRecognition();
+      r.continuous = true;
+      r.interimResults = true;
+      r.lang = 'de-DE';
+      return r;
+    }
+
+    // One-time press: click to start, click again or auto-stop after 10s silence
+    let voiceSilenceInterval = null;
+    let voiceAudioContext = null;
+
+    btnVoice.addEventListener('click', function(e) {
+      e.preventDefault();
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        stopVoice();
+      } else {
+        startVoice();
+      }
+    });
+
+    async function startVoice() {
+      stopTts();
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        voiceChunks = [];
+        mediaRecorder.ondataavailable = (e) => e.data.size && voiceChunks.push(e.data);
+        mediaRecorder.start(200);
+        btnVoice.classList.add('recording');
+        liveTranscript = '';
+        input.value = '';
+        input.placeholder = '';
+        setStatus('Sprich … (Klick zum Stoppen oder 10 Sek. Stille)');
+
+        recognition = getSpeechRecognition();
+        if (recognition) {
+          recognition.onresult = (e) => {
+            let interim = '';
+            for (let i = e.resultIndex; i < e.results.length; i++) {
+              const r = e.results[i];
+              if (r.isFinal) {
+                liveTranscript += r[0].transcript;
+              } else {
+                interim += r[0].transcript;
+              }
+            }
+            input.value = liveTranscript + interim;
+          };
+          recognition.onerror = () => {};
+          recognition.start();
+        }
+
+        // Auto-stop after 10 seconds of silence
+        const SILENCE_THRESHOLD = 8;
+        const SILENCE_SECONDS = 10;
+        let silenceCount = 0;
+        try {
+          voiceAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+          const source = voiceAudioContext.createMediaStreamSource(stream);
+          const analyser = voiceAudioContext.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.8;
+          source.connect(analyser);
+          const dataArray = new Uint8Array(analyser.frequencyBinCount);
+          voiceSilenceInterval = setInterval(function() {
+            if (!mediaRecorder || mediaRecorder.state !== 'recording') return;
+            analyser.getByteFrequencyData(dataArray);
+            const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+            if (avg < SILENCE_THRESHOLD) {
+              silenceCount += 0.5;
+              if (silenceCount >= SILENCE_SECONDS) {
+                if (voiceSilenceInterval) clearInterval(voiceSilenceInterval);
+                voiceSilenceInterval = null;
+                stopVoice();
+              }
+            } else {
+              silenceCount = 0;
+            }
+          }, 500);
+        } catch (_) {
+          voiceSilenceInterval = null;
+        }
+      } catch (err) {
+        setStatus('Mikrofon nicht verfügbar: ' + err.message, true);
+      }
+    }
+
+    function stopVoice() {
+      if (voiceSilenceInterval) {
+        clearInterval(voiceSilenceInterval);
+        voiceSilenceInterval = null;
+      }
+      if (voiceAudioContext) {
+        try { voiceAudioContext.close(); } catch (_) {}
+        voiceAudioContext = null;
+      }
+      if (!mediaRecorder || mediaRecorder.state === 'inactive') return;
+      if (recognition) {
+        try { recognition.stop(); } catch (_) {}
+        recognition = null;
+      }
+      input.placeholder = 'Schreib auf Deutsch … (oder nutze das Mikro)';
+      btnVoice.classList.remove('recording');
+      mediaRecorder.stop();
+      mediaRecorder.stream.getTracks().forEach(t => t.stop());
+      mediaRecorder.onstop = async () => {
+        var pendingTranscript = (input.value || liveTranscript || '').trim();
+        input.value = '';
+        btnSend.disabled = true;
+        var duplicate = pendingTranscript && history.length > 0 && history[history.length - 1].role === 'user' && history[history.length - 1].content.trim() === pendingTranscript;
+        if (duplicate) {
+          btnSend.disabled = false;
+          return;
+        }
+        if (pendingTranscript) {
+          addBubble('user', pendingTranscript);
+          history.push({ role: 'user', content: pendingTranscript });
+        } else {
+          btnSend.disabled = false;
+          return;
+        }
+        setStatus('');
+        var typingTimer = setTimeout(showTyping, 200);
+        const blob = new Blob(voiceChunks, { type: 'audio/webm' });
+        const buf = await blob.arrayBuffer();
+        try {
+          const ws = new WebSocket((location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/ws');
+          await new Promise((resolve, reject) => {
+            ws.onopen = resolve;
+            ws.onerror = reject;
+          });
+          ws.send(buf);
+          ws.send(JSON.stringify({ done: 1, cefr: cefrEl.value }));
+          ws.onmessage = (e) => {
+            clearTimeout(typingTimer);
+            removeTyping();
+            const data = JSON.parse(e.data);
+            btnSend.disabled = false;
+            if (data.error) { setStatus(data.error, true); return; }
+            var transcript = data.transcript || pendingTranscript;
+            if (data.reply) {
+              addBubble('assistant', data.reply);
+              if (!pendingTranscript && transcript) addBubble('user', transcript);
+              history.push({ role: 'user', content: transcript });
+              history.push({ role: 'assistant', content: data.reply });
+              persistCurrentChat();
+            }
+            if (data.audio_base64) {
+              stopTts();
+              lastTtsAudio = new Audio('data:audio/mp3;base64,' + data.audio_base64);
+              lastTtsAudio.onended = () => { lastTtsAudio = null; };
+              lastTtsAudio.play();
+            }
+            setStatus('');
+          };
+        } catch (err) {
+          clearTimeout(typingTimer);
+          removeTyping();
+          btnSend.disabled = false;
+          setStatus('Voice-Fehler: ' + err.message, true);
+        }
+      };
+    }
+
+    // Word lookup: select text in chat → show popover with definition + Add to Anki
+    const wordPopover = document.getElementById('wordPopover');
+    const DEFAULT_DECK = 'German::TELC Tutor';
+
+    function stripWord(s) {
+      return (s || '').replace(/^[\s.,;:!?"'„»«()]+|[\s.,;:!?"'„»«()]+$/g, '');
+    }
+
+    chatEl.addEventListener('mouseup', async () => {
+      const sel = window.getSelection();
+      const text = stripWord(sel ? sel.toString() : '');
+      if (!text || text.length > 50 || text.split(/\s+/).length > 3) {
+        wordPopover.style.display = 'none';
+        return;
+      }
+      if (!sel.rangeCount || !chatEl.contains(sel.anchorNode)) {
+        wordPopover.style.display = 'none';
+        return;
+      }
+      let rect;
+      try {
+        rect = sel.getRangeAt(0).getBoundingClientRect();
+      } catch (e) {
+        wordPopover.style.display = 'none';
+        return;
+      }
+      wordPopover.style.display = 'block';
+      wordPopover.style.left = Math.max(10, Math.min(rect.left, window.innerWidth - 330)) + 'px';
+      wordPopover.style.top = (rect.bottom + 4) + 'px';
+      wordPopover.innerHTML = '<span class="loading">Lade …</span>';
+
+      try {
+        const res = await fetch('/lookup?word=' + encodeURIComponent(text));
+        const data = await res.json();
+        const word = data.word || text;
+        const meaning = data.meaning || '';
+        const article = data.article || '';
+        const plural = data.plural || '';
+        const example = data.example || '';
+        let html = '<button type="button" class="close" aria-label="Close" onclick="document.getElementById(\'wordPopover\').style.display=\'none\'">&times;</button>';
+        html += '<div class="word-title">' + escapeHtml(word) + '</div>';
+        if (article) html += '<div class="word-meta">' + escapeHtml(article) + '</div>';
+        if (plural) html += '<div class="word-meta">Plural: ' + escapeHtml(plural) + '</div>';
+        if (meaning) html += '<div class="word-meaning">' + escapeHtml(meaning) + '</div>';
+        if (example) html += '<div class="word-example">' + escapeHtml(example) + '</div>';
+        html += '<button type="button" class="btn-add-anki">+ Zu Anki hinzufügen</button>';
+        wordPopover.innerHTML = html;
+        const btn = wordPopover.querySelector('.btn-add-anki');
+        const frontVal = word;
+        const backVal = meaning || word;
+        btn.addEventListener('click', async function() {
+          this.disabled = true;
+          this.textContent = 'Wird hinzugefügt …';
+          try {
+            const r = await fetch('/save-cards', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                deck: DEFAULT_DECK,
+                cards: [{ front: frontVal, back: backVal }]
+              })
+            });
+            if (r.ok) this.textContent = 'Hinzugefügt';
+            else { this.disabled = false; this.textContent = '+ Zu Anki hinzufügen'; }
+          } catch (e) {
+            this.disabled = false;
+            this.textContent = '+ Zu Anki hinzufügen';
+          }
+        });
+      } catch (e) {
+        wordPopover.innerHTML = '<span class="loading">Fehler beim Nachschlagen.</span>';
+      }
+    });
+
+    document.addEventListener('mousedown', (e) => {
+      if (wordPopover && !wordPopover.contains(e.target)) wordPopover.style.display = 'none';
+    });
+
+    function loadIntro() {
+      if (history.length > 0) return;
+      setStatus('Lade …');
+      fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: '', cefr: cefrEl.value })
+      })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (data.reply) {
+            addBubble('assistant', data.reply);
+            history.push({ role: 'assistant', content: data.reply });
+            persistCurrentChat();
+          }
+          setStatus('');
+        })
+        .catch(function() {
+          setStatus('Server nicht erreichbar. Starte den Server mit: python3 -m uvicorn telc_tutor.api.main:app --reload --host 127.0.0.1 --port 8000', true);
+        });
+    }
+
+    btnNewChat.addEventListener('click', newChat);
+
+    (function init() {
+      const data = loadChats();
+      const hasCurrent = data.currentId && (data.chats || []).some(function(c) { return c.id === data.currentId; });
+      if (hasCurrent) {
+        switchChat(data.currentId);
+      } else {
+        newChat();
+      }
+    })();
+  </script>
+</body>
+</html>

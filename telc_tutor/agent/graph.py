@@ -1,7 +1,8 @@
 """LangGraph state and tutor node: RAG + LLM Socratic response."""
 from typing import Annotated, List, Literal, Optional, TypedDict
 
-from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from langchain_core.messages import BaseMessage, HumanMessage
+from telc_tutor.agent.gemini_client import gemini_chat
 from telc_tutor.agent.ollama_client import ollama_chat
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
@@ -9,7 +10,8 @@ from langgraph.graph.message import add_messages
 from telc_tutor.agent.prompts import build_system_prompt, intro_message
 from telc_tutor.agent.rag import retrieve_context
 from telc_tutor.curriculum.levels import get_grammar_milestones
-from telc_tutor.config import OLLAMA_ENABLED, LLM_MODEL, OPENAI_API_KEY
+from telc_tutor.config import OLLAMA_ENABLED, USE_GEMINI
+from telc_tutor.data.anki_sync import get_front_mastery_scores
 
 
 class TutorState(TypedDict):
@@ -34,9 +36,29 @@ def _tutor_node(state: TutorState) -> dict:
         return {"messages": [{"role": "assistant", "content": "Sag etwas auf Deutsch, dann stelle ich dir Fragen."}], "step": "chat"}
 
     query = last.content if isinstance(last.content, str) else str(last.content)
+    # Router: greeting -> skip RAG and return short reply; substantive -> RAG + LLM
+    q = query.strip().lower()
+    greeting_only = (
+        q in ("hallo", "hi", "hey", "guten tag", "guten morgen", "guten abend", "servus", "moin",
+              "wie geht's", "wie geht es ihnen", "wie geht es dir", "guten tag")
+        or (q.startswith("hallo") and len(q) <= 25)
+    )
+    if greeting_only:
+        short = "Hallo! Bereit für eine C1-Diskussion? Worüber möchtest du sprechen?" if cefr == "C1" else "Hallo! Worüber möchtest du sprechen?"
+        return {"messages": [{"role": "assistant", "content": short}], "step": "chat"}
     curriculum = retrieve_context(query, cefr, theme_id, prefer_weak=True)
     grammar = get_grammar_milestones(cefr)
     system = build_system_prompt(cefr, curriculum, grammar)
+
+    # Optional learner summary for Gemini: weak words from Anki to tailor examples
+    if USE_GEMINI:
+        try:
+            scores = get_front_mastery_scores()
+            weak = [f for f, s in scores.items() if s < 0.4][:20]
+            if weak:
+                system = system.rstrip() + "\n\nLearner's weak words (prioritize in examples): " + ", ".join(weak[:15]) + "."
+        except Exception:
+            pass
 
     # Build a minimal role/content chat history for the model.
     chat_msgs = []
@@ -50,21 +72,18 @@ def _tutor_node(state: TutorState) -> dict:
                 chat_msgs.append({"role": "assistant", "content": str(c)})
 
     content = ""
-    if OLLAMA_ENABLED:
+    if USE_GEMINI:
+        try:
+            content = gemini_chat(system=system, messages=chat_msgs, temperature=0.3)
+        except Exception:
+            content = ""
+    if not content and OLLAMA_ENABLED:
         try:
             content = ollama_chat(system=system, messages=chat_msgs, temperature=0.3)
         except Exception:
             content = ""
-    # Fallback to OpenAI if Ollama is disabled/unavailable
     if not content:
-        from langchain_openai import ChatOpenAI
-
-        llm = ChatOpenAI(model=LLM_MODEL, api_key=OPENAI_API_KEY, temperature=0.3)
-        prompt_messages = [SystemMessage(content=system)]
-        for m in messages[-6:]:
-            prompt_messages.append(m)
-        resp = llm.invoke(prompt_messages)
-        content = resp.content if hasattr(resp, "content") else str(resp)
+        content = "Starte bitte Ollama (z. B. „ollama run llama2:13b“) oder setze GEMINI_API_KEY, damit ich antworten kann."
     return {"messages": [{"role": "assistant", "content": content}], "step": "chat"}
 
 

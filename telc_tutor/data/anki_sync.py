@@ -64,12 +64,24 @@ def simple_sync() -> list[tuple[str, float]]:
         interval = card.get("interval", 0) or 0
         if front and (front not in front_to_best_interval or front_to_best_interval[front] < interval):
             front_to_best_interval[front] = interval
-    # Normalize to 0..1 (interval in days: 0-21 -> 0..1)
+    # Normalize to 0..1 (interval in days: 0-21 -> 0..1) as Personalized Mastery Score (PMS)
     out = []
     for front, interval in front_to_best_interval.items():
         score = min(1.0, interval / 21.0) if isinstance(interval, (int, float)) else 0.0
         out.append((front, score))
     return out
+
+
+def get_front_mastery_scores() -> dict[str, float]:
+    """
+    Returns dict front_text -> mastery score (0..1). High = mastered.
+    Empty dict if Anki not available. Used by RAG to down-rank or filter mastered words.
+    """
+    try:
+        pairs = simple_sync()
+        return dict(pairs)
+    except Exception:
+        return {}
 
 
 def run_sync_and_reindex() -> None:

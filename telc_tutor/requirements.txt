@@ -17,14 +17,16 @@ langchain-core>=0.1.0
 langchain-openai>=0.0.5
 openai>=1.12.0
 
-# Anki integration
-ankiconnect-py>=0.2.0
+# Anki integration (AnkiConnect HTTP API via requests)
 requests>=2.31.0
 
-# Audio (Phase 3)
-# groq>=0.4.0          # Whisper via Groq
-# pydub>=0.25.1        # audio handling
-# webrtcvad>=2.0.10   # optional VAD
+# Voice: free STT + TTS
+faster-whisper>=1.0.0   # local Whisper (STT), runs on CPU
+edge-tts>=6.1.0         # free TTS (Microsoft Edge)
+# Optional: groq>=0.4.0 for cloud Whisper
+
+# PDF grammar notes
+pymupdf>=1.24.0
 
 # Utils
 python-dotenv>=1.0.0
